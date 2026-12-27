@@ -23,5 +23,6 @@ public sealed class Reading
     public string PingText => Failed ? "—" : PingMs.ToString("0", CultureInfo.InvariantCulture);
     public string JitterText => Failed ? "—" : JitterMs.ToString("0.0", CultureInfo.InvariantCulture);
     public string StatusText => Failed ? Strings.Get("Failed") : Strings.Get("Ok");
+    public string DataText => "\u200E" + DataMB.ToString("0", CultureInfo.InvariantCulture) + " MB\u200E";
     public string TooltipText => Failed ? Error : DateTimeText + " · " + DownloadMbps.ToString("0.0", CultureInfo.InvariantCulture) + " / " + UploadMbps.ToString("0.0", CultureInfo.InvariantCulture) + " Mbps · " + PingMs.ToString("0", CultureInfo.InvariantCulture) + " ms";
 }

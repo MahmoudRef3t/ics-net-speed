@@ -87,7 +87,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var l = Latest;
             if (l == null) return Strings.Get("LastTest") + ": " + Strings.Get("Never");
             if (l.Failed) return Strings.Get("FailedHint");
-            return Strings.Get("LastTest") + ": " + l.DateTimeText + " · " + F(l.DownloadMbps) + " Mbps";
+            return Strings.Get("LastTest") + ": " + Ltr(l.DateTimeText + " · " + F(l.DownloadMbps) + " Mbps");
         }
     }
     public bool LastFailed => Latest is { Failed: true };
@@ -175,9 +175,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public event Action<bool>? AutoStartChanged;
 
-    public string FooterText => Strings.Get("LastTest") + ": " + (Latest?.DateTimeText ?? Strings.Get("Never")) + "   ·   " + IntervalLabel(S.IntervalMinutes) + "   ·   " + S.DataMB.ToString(CultureInfo.InvariantCulture) + " MB " + Strings.Get("DataUsed");
+    public string FooterText => Strings.Get("LastTest") + ": " + Ltr(Latest?.DateTimeText ?? Strings.Get("Never")) + "   ·   " + IntervalLabel(S.IntervalMinutes) + "   ·   " + Ltr(S.DataMB.ToString(CultureInfo.InvariantCulture) + " MB") + " " + Strings.Get("DataUsed");
 
     private static string F(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+
+    internal static string Ltr(string s) => "\u200E" + s + "\u200E";
 
     private string AvgText(int hours, Func<Reading, double> pick)
     {

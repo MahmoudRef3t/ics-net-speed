@@ -306,7 +306,7 @@
                     <DataGridTextColumn Binding="{Binding PingText}" Width="100"/>
                     <DataGridTextColumn Binding="{Binding JitterText}" Width="100"/>
                     <DataGridTextColumn Binding="{Binding StatusText}" Width="100"/>
-                    <DataGridTextColumn Binding="{Binding DataMB, StringFormat={}{0:0} MB}" Width="*"/>
+                    <DataGridTextColumn Binding="{Binding DataText}" Width="*"/>
                   </DataGrid.Columns>
                 </DataGrid>
               </Grid>

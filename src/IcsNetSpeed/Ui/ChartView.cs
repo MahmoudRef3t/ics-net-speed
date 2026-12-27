@@ -23,6 +23,7 @@ public sealed class ChartView : FrameworkElement
     public ChartView()
     {
         SnapsToDevicePixels = true;
+        FlowDirection = System.Windows.FlowDirection.LeftToRight;
         ThemeManager.Changed += InvalidateVisual;
         Loaded += (_, __) => InvalidateVisual();
     }
@@ -141,7 +142,7 @@ public sealed class ChartView : FrameworkElement
 
     private FormattedText Text(string s, double size, Brush brush)
     {
-        return new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+        return new FormattedText(s, CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
     }
 }
