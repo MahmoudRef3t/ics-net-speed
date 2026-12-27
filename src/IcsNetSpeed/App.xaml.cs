@@ -63,7 +63,7 @@ public partial class App : Application
         var win = new MainWindow { DataContext = vm };
         _window = win;
         MainWindow = win;
-        vm.AutoStartChanged += SetAutoStart;
+        vm.AutoStartChanged += on => { var err = SetAutoStart(on); if (err.Length > 0) Log(new Exception("autostart: " + err)); };
         SetupTray(vm);
         win.Show();
         vm.Start();
@@ -192,23 +192,28 @@ public partial class App : Application
         Shutdown(0);
     }
 
-    internal static void SetAutoStart(bool on)
+    internal static string SetAutoStart(bool on)
     {
         try
         {
-            var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", true);
-            if (key == null) return;
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+            if (key == null) return "cannot open the Run key";
             if (on)
             {
                 var exe = Environment.ProcessPath;
-                if (!string.IsNullOrEmpty(exe)) key.SetValue("IcsNetSpeed", "\"" + exe + "\"");
+                if (string.IsNullOrEmpty(exe)) return "no process path";
+                key.SetValue("IcsNetSpeed", "\"" + exe + "\"", Microsoft.Win32.RegistryValueKind.String);
             }
             else
             {
                 key.DeleteValue("IcsNetSpeed", false);
             }
+            return "";
         }
-        catch { }
+        catch (Exception ex)
+        {
+            return ex.GetType().Name + ": " + ex.Message;
+        }
     }
 
     private static void Log(Exception? ex)

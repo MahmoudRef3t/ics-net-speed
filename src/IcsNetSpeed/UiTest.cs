@@ -64,12 +64,12 @@ public static class UiTest
 
             try
             {
-                App.SetAutoStart(true);
+                var writeErr = App.SetAutoStart(true);
                 var v = Registry.CurrentUser.OpenSubKey(RunKey)?.GetValue(RunValue) as string;
-                Check("start-with-Windows value written", !string.IsNullOrEmpty(v), v ?? "null");
-                App.SetAutoStart(false);
+                Check("start-with-Windows value written", !string.IsNullOrEmpty(v), (v ?? "null") + (writeErr.Length > 0 ? " | error: " + writeErr : ""));
+                var removeErr = App.SetAutoStart(false);
                 var v2 = Registry.CurrentUser.OpenSubKey(RunKey)?.GetValue(RunValue) as string;
-                Check("start-with-Windows value removed", string.IsNullOrEmpty(v2), v2 ?? "null");
+                Check("start-with-Windows value removed", string.IsNullOrEmpty(v2), (v2 ?? "null") + (removeErr.Length > 0 ? " | error: " + removeErr : ""));
             }
             catch (Exception ex)
             {
