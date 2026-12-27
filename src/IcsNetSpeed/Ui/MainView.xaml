@@ -326,7 +326,7 @@
               <Button Content="{Binding [CopyPath]}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="CopyPath_Click"/>
             </StackPanel>
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12">
-              <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <TextBlock Text="{Binding ReportText}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" LineHeight="17"/>
               </ScrollViewer>
             </Border>
