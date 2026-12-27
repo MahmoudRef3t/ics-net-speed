@@ -59,8 +59,9 @@ jobs:
       - name: Screenshots at 1366x660
         shell: pwsh
         run: |
-          .\publish\IcsNetSpeed.exe --shots .\screenshots
-          if ($LASTEXITCODE -ne 0) { throw "screenshot rendering failed" }
+          $p = Start-Process -FilePath .\publish\IcsNetSpeed.exe -ArgumentList @('--shots','screenshots') -PassThru -Wait
+          "shots_exit=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "screenshot rendering failed" }
           $shots = Get-ChildItem screenshots\*.png
           "count=$($shots.Count)"
           $shots | Select-Object Name, Length | Format-Table -AutoSize
