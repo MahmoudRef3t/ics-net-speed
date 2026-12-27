@@ -27,17 +27,17 @@ public static class Report
         var first = all.Min(r => r.Timestamp);
         var last = all.Max(r => r.Timestamp);
         sb.AppendLine((ar ? "الفترة: " : "Period: ") + first.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " → " + last.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
-        sb.AppendLine((ar ? "عدد القراءات: " : "Readings: ") + all.Count.ToString(CultureInfo.InvariantCulture) + (ar ? " · اختبارات فاشلة: " : " · failed: ") + fails.ToString(CultureInfo.InvariantCulture));
+        sb.AppendLine((ar ? "عدد القراءات: " : "Readings: ") + Ltr(all.Count.ToString(CultureInfo.InvariantCulture)) + (ar ? " · اختبارات فاشلة: " : " · failed: ") + Ltr(fails.ToString(CultureInfo.InvariantCulture)));
         sb.AppendLine();
 
         if (ok.Count > 0)
         {
             sb.AppendLine(ar ? "الملخص" : "Summary");
-            sb.AppendLine("  " + Strings.Get("DownloadShort") + ": " + F(ok.Average(r => r.DownloadMbps)) + " Mbps " + Strings.Get("Avg") + " · " + F(ok.Min(r => r.DownloadMbps)) + " " + Strings.Get("Min") + " · " + F(ok.Max(r => r.DownloadMbps)) + " " + Strings.Get("Max"));
-            sb.AppendLine("  " + Strings.Get("UploadShort") + ":   " + F(ok.Average(r => r.UploadMbps)) + " Mbps " + Strings.Get("Avg") + " · " + F(ok.Min(r => r.UploadMbps)) + " " + Strings.Get("Min") + " · " + F(ok.Max(r => r.UploadMbps)) + " " + Strings.Get("Max"));
+            sb.AppendLine("  " + Strings.Get("DownloadShort") + ": " + M(ok.Average(r => r.DownloadMbps)) + " " + Strings.Get("Avg") + " · " + M(ok.Min(r => r.DownloadMbps)) + " " + Strings.Get("Min") + " · " + M(ok.Max(r => r.DownloadMbps)) + " " + Strings.Get("Max"));
+            sb.AppendLine("  " + Strings.Get("UploadShort") + ":   " + M(ok.Average(r => r.UploadMbps)) + " " + Strings.Get("Avg") + " · " + M(ok.Min(r => r.UploadMbps)) + " " + Strings.Get("Min") + " · " + M(ok.Max(r => r.UploadMbps)) + " " + Strings.Get("Max"));
             var pings = ok.Where(r => r.PingMs > 0).ToList();
             if (pings.Count > 0)
-                sb.AppendLine("  " + Strings.Get("PingShort") + ":     " + F(pings.Average(r => r.PingMs)) + " ms " + Strings.Get("Avg") + " · " + F(pings.Min(r => r.PingMs)) + " " + Strings.Get("Min") + " · " + F(pings.Max(r => r.PingMs)) + " " + Strings.Get("Max"));
+                sb.AppendLine("  " + Strings.Get("PingShort") + ":     " + Ms(pings.Average(r => r.PingMs)) + " " + Strings.Get("Avg") + " · " + Ms(pings.Min(r => r.PingMs)) + " " + Strings.Get("Min") + " · " + Ms(pings.Max(r => r.PingMs)) + " " + Strings.Get("Max"));
             sb.AppendLine();
 
             var worst = ok.GroupBy(r => r.Timestamp.Hour)
@@ -47,12 +47,12 @@ public static class Report
                           .ToList();
             sb.AppendLine(Strings.Get("WorstHours"));
             foreach (var w in worst)
-                sb.AppendLine("  " + w.Hour.ToString("00", CultureInfo.InvariantCulture) + ":00 — " + F(w.Avg) + " Mbps (" + w.N.ToString(CultureInfo.InvariantCulture) + (ar ? " قراءة)" : " readings)"));
+                sb.AppendLine("  " + Ltr(w.Hour.ToString("00", CultureInfo.InvariantCulture) + ":00") + " — " + M(w.Avg) + " (" + N(w.N, ar ? "قراءة" : "readings") + ")");
             sb.AppendLine();
 
             sb.AppendLine(Strings.Get("DayAvg"));
             foreach (var d in ok.GroupBy(r => r.Timestamp.Date).OrderBy(g => g.Key))
-                sb.AppendLine("  " + d.Key.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " — " + F(d.Average(r => r.DownloadMbps)) + " / " + F(d.Average(r => r.UploadMbps)) + " Mbps · " + F(d.Average(r => r.PingMs)) + " ms · " + d.Count().ToString(CultureInfo.InvariantCulture) + (ar ? " قراءة" : " readings"));
+                sb.AppendLine("  " + Ltr(d.Key.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + " — " + Ltr(F(d.Average(r => r.DownloadMbps)) + " / " + F(d.Average(r => r.UploadMbps)) + " Mbps") + " · " + Ms(d.Average(r => r.PingMs)) + " · " + N(d.Count(), ar ? "قراءة" : "readings"));
             sb.AppendLine();
         }
 
@@ -70,4 +70,12 @@ public static class Report
     }
 
     private static string F(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+
+    private static string Ltr(string s) => "\u200E" + s + "\u200E";
+
+    private static string M(double v) => Ltr(F(v) + " Mbps");
+
+    private static string Ms(double v) => Ltr(F(v) + " ms");
+
+    private static string N(int v, string unit) => Ltr(v.ToString(CultureInfo.InvariantCulture) + " " + unit);
 }

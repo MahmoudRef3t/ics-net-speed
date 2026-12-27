@@ -216,7 +216,7 @@
         <Border Style="{StaticResource Card}" Margin="0,0,6,0">
           <StackPanel>
             <TextBlock Text="{Binding [Download]}" Style="{StaticResource CardLabel}"/>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Right">
               <TextBlock Text="{Binding DownloadValue}" Style="{StaticResource CardValue}"/>
               <TextBlock Text="Mbps" Style="{StaticResource CardUnit}"/>
             </StackPanel>
@@ -226,7 +226,7 @@
         <Border Style="{StaticResource Card}" Margin="6,0,6,0">
           <StackPanel>
             <TextBlock Text="{Binding [Upload]}" Style="{StaticResource CardLabel}"/>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Right">
               <TextBlock Text="{Binding UploadValue}" Style="{StaticResource CardValue}"/>
               <TextBlock Text="Mbps" Style="{StaticResource CardUnit}"/>
             </StackPanel>
@@ -236,7 +236,7 @@
         <Border Style="{StaticResource Card}" Margin="6,0,6,0">
           <StackPanel>
             <TextBlock Text="{Binding [Ping]}" Style="{StaticResource CardLabel}"/>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Right">
               <TextBlock Text="{Binding PingValue}" Style="{StaticResource CardValue}"/>
               <TextBlock Text="ms" Style="{StaticResource CardUnit}"/>
             </StackPanel>
@@ -246,7 +246,7 @@
         <Border Style="{StaticResource Card}" Margin="6,0,0,0">
           <StackPanel>
             <TextBlock Text="{Binding [Jitter]}" Style="{StaticResource CardLabel}"/>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Right">
               <TextBlock Text="{Binding JitterValue}" Style="{StaticResource CardValue}"/>
               <TextBlock Text="ms" Style="{StaticResource CardUnit}"/>
             </StackPanel>

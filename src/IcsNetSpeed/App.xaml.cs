@@ -33,6 +33,14 @@ public partial class App : Application
             Environment.Exit(code);
             return;
         }
+        if (args.Contains("--uitest"))
+        {
+            try { NativeMethods.AttachConsole(-1); } catch { }
+            var dir = Arg(args, "--uitest") ?? "uitest";
+            var code = UiTest.Run(string.IsNullOrWhiteSpace(dir) ? "uitest" : dir);
+            Environment.Exit(code);
+            return;
+        }
         if (args.Contains("--shots"))
         {
             var dir = Arg(args, "--shots") ?? "screenshots";
@@ -137,28 +145,34 @@ public partial class App : Application
         return ok ? 0 : 1;
     }
 
+    internal static Forms.NotifyIcon CreateTray(MainViewModel vm, Action testNow, Action exit)
+    {
+        var icon = new Forms.NotifyIcon();
+        var exe = Environment.ProcessPath;
+        icon.Icon = (exe != null ? Drawing.Icon.ExtractAssociatedIcon(exe) : null) ?? Drawing.SystemIcons.Application;
+        icon.Text = "ICS NET SPEED";
+        var menu = new Forms.ContextMenuStrip();
+        var testItem = new Forms.ToolStripMenuItem(vm["TestNow"]);
+        testItem.Click += (_, __) => testNow();
+        menu.Items.Add(testItem);
+        var showItem = new Forms.ToolStripMenuItem("ICS NET SPEED");
+        showItem.Click += (_, __) => testNow();
+        menu.Items.Add(showItem);
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        var exitItem = new Forms.ToolStripMenuItem(vm["Exit"]);
+        exitItem.Click += (_, __) => exit();
+        menu.Items.Add(exitItem);
+        icon.ContextMenuStrip = menu;
+        icon.Visible = true;
+        return icon;
+    }
+
     private void SetupTray(MainViewModel vm)
     {
         try
         {
-            _tray = new Forms.NotifyIcon();
-            var exe = Environment.ProcessPath;
-            _tray.Icon = (exe != null ? Drawing.Icon.ExtractAssociatedIcon(exe) : null) ?? Drawing.SystemIcons.Application;
-            _tray.Text = "ICS NET SPEED";
-            var menu = new Forms.ContextMenuStrip();
-            var testItem = new Forms.ToolStripMenuItem(vm["TestNow"]);
-            testItem.Click += (_, __) => { ShowWindow(); _ = vm.RunTestAsync(); };
-            menu.Items.Add(testItem);
-            var showItem = new Forms.ToolStripMenuItem("ICS NET SPEED");
-            showItem.Click += (_, __) => ShowWindow();
-            menu.Items.Add(showItem);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            var exitItem = new Forms.ToolStripMenuItem(vm["Exit"]);
-            exitItem.Click += (_, __) => ExitApp();
-            menu.Items.Add(exitItem);
-            _tray.ContextMenuStrip = menu;
+            _tray = CreateTray(vm, () => { ShowWindow(); _ = vm.RunTestAsync(); }, ExitApp);
             _tray.DoubleClick += (_, __) => ShowWindow();
-            _tray.Visible = true;
         }
         catch (Exception ex) { Log(ex); }
     }
@@ -178,7 +192,7 @@ public partial class App : Application
         Shutdown(0);
     }
 
-    private static void SetAutoStart(bool on)
+    internal static void SetAutoStart(bool on)
     {
         try
         {
