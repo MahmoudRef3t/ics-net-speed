@@ -72,6 +72,16 @@ jobs:
           "unique_hashes=$($hashes.Count)"
           if ($hashes.Count -lt 8) { throw "screenshots look duplicated" }
 
+      - name: Tray and start-with-Windows (UI test)
+        shell: pwsh
+        run: |
+          $env:ICSNETSPEED_HOME = Join-Path $env:TEMP 'net-uitest'
+          $p = Start-Process -FilePath .\publish\IcsNetSpeed.exe -ArgumentList @('--uitest','uitest') -PassThru -Wait
+          "uitest_exit=$($p.ExitCode)"
+          if (Test-Path uitest\uitest.txt) { Get-Content uitest\uitest.txt }
+          Copy-Item uitest\uitest.txt uitest-result.txt -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "tray / start-with-Windows test failed" }
+
       - name: Summary
         if: always()
         shell: pwsh
@@ -94,6 +104,7 @@ jobs:
             selftest-*.txt
             readings-live.csv
             report-live.txt
+            uitest-result.txt
 
       - name: Publish release
         if: success()
@@ -105,7 +116,7 @@ jobs:
           gh release delete $tag --yes --cleanup-tag 2>$null
           $files = @()
           $files += (Resolve-Path publish\IcsNetSpeed.exe).Path
-          foreach ($n in @('selftest-live.txt','readings-live.csv','report-live.txt','selftest-failure.txt')) {
+          foreach ($n in @('selftest-live.txt','readings-live.csv','report-live.txt','selftest-failure.txt','uitest-result.txt')) {
             if (Test-Path $n) { $files += (Resolve-Path $n).Path }
           }
           $files += (Get-ChildItem screenshots\*.png | ForEach-Object { $_.FullName })
