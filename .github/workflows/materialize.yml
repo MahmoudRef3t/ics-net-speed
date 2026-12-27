@@ -1,0 +1,31 @@
+name: materialize
+
+on:
+  push:
+    paths:
+      - source.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source archive into the repository
+        run: |
+          set -e
+          rm -rf /tmp/extracted
+          mkdir -p /tmp/extracted
+          unzip -q -o source.zip -d /tmp/extracted
+          rsync -a --exclude '.git' /tmp/extracted/ ./
+          rm -f source.zip
+      - name: Commit
+        run: |
+          git config user.name "ics-bot"
+          git config user.email "ics-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "materialize source" || echo "nothing to commit"
+          git push
