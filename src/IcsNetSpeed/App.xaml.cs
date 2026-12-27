@@ -30,14 +30,14 @@ public partial class App : Application
         if (args.Contains("--selftest"))
         {
             var code = SelfTest(args);
-            Shutdown(code);
+            Environment.Exit(code);
             return;
         }
         if (args.Contains("--shots"))
         {
             var dir = Arg(args, "--shots") ?? "screenshots";
             var code = ShotRenderer.RunAll(dir);
-            Shutdown(code);
+            Environment.Exit(code);
             return;
         }
 
