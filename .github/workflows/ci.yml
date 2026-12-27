@@ -1,0 +1,112 @@
+name: ci
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish single-file exe
+        shell: pwsh
+        run: |
+          dotnet publish src/IcsNetSpeed/IcsNetSpeed.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+          if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          Get-ChildItem publish | Select-Object Name, Length
+
+      - name: Live speed test against a real endpoint
+        shell: pwsh
+        run: |
+          $env:ICSNETSPEED_HOME = Join-Path $env:TEMP 'net-live'
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath .\publish\IcsNetSpeed.exe -ArgumentList @('--selftest','--data-mb','2') -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "live selftest hung past 300s" }
+          $sw.Stop()
+          "wall_seconds=$([math]::Round($sw.Elapsed.TotalSeconds,1))"
+          "exit=$($p.ExitCode)"
+          $f = Join-Path $env:ICSNETSPEED_HOME 'selftest.txt'
+          if (Test-Path $f) { Get-Content $f }
+          Copy-Item $f selftest-live.txt -ErrorAction SilentlyContinue
+          Copy-Item (Join-Path $env:ICSNETSPEED_HOME 'readings.csv') readings-live.csv -ErrorAction SilentlyContinue
+          Copy-Item (Join-Path $env:ICSNETSPEED_HOME 'report.txt') report-live.txt -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "live selftest reported failure" }
+
+      - name: Failure path (unreachable endpoint, no fallback)
+        shell: pwsh
+        run: |
+          $env:ICSNETSPEED_HOME = Join-Path $env:TEMP 'net-fail'
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath .\publish\IcsNetSpeed.exe -ArgumentList @('--selftest','--data-mb','1','--endpoint','http://127.0.0.1:9/','--no-fallback','--expect-fail') -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "failure path hung past 180s" }
+          $sw.Stop()
+          "wall_seconds=$([math]::Round($sw.Elapsed.TotalSeconds,1))"
+          $f = Join-Path $env:ICSNETSPEED_HOME 'selftest.txt'
+          if (Test-Path $f) { Get-Content $f }
+          Copy-Item $f selftest-failure.txt -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "failure path did not log a failed reading cleanly" }
+
+      - name: Screenshots at 1366x660
+        shell: pwsh
+        run: |
+          .\publish\IcsNetSpeed.exe --shots .\screenshots
+          if ($LASTEXITCODE -ne 0) { throw "screenshot rendering failed" }
+          $shots = Get-ChildItem screenshots\*.png
+          "count=$($shots.Count)"
+          $shots | Select-Object Name, Length | Format-Table -AutoSize
+          if ($shots.Count -lt 10) { throw "missing screenshots" }
+          $small = $shots | Where-Object { $_.Length -lt 12000 }
+          if ($small) { throw ("blank-looking shots: " + ($small.Name -join ', ')) }
+          $hashes = $shots | ForEach-Object { (Get-FileHash $_.FullName).Hash } | Sort-Object -Unique
+          "unique_hashes=$($hashes.Count)"
+          if ($hashes.Count -lt 8) { throw "screenshots look duplicated" }
+
+      - name: Summary
+        if: always()
+        shell: pwsh
+        run: |
+          $s = Join-Path $env:TEMP 'net-live\selftest.txt'
+          if (Test-Path $s) {
+            Add-Content $env:GITHUB_STEP_SUMMARY "## live speed test"
+            Add-Content $env:GITHUB_STEP_SUMMARY '```'
+            Get-Content $s | Add-Content $env:GITHUB_STEP_SUMMARY
+            Add-Content $env:GITHUB_STEP_SUMMARY '```'
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ics-net-speed
+          path: |
+            publish/IcsNetSpeed.exe
+            screenshots/*.png
+            selftest-*.txt
+            readings-live.csv
+            report-live.txt
+
+      - name: Publish release
+        if: success()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = 'v1.0.0'
+          gh release delete $tag --yes --cleanup-tag 2>$null
+          $files = @()
+          $files += (Resolve-Path publish\IcsNetSpeed.exe).Path
+          foreach ($n in @('selftest-live.txt','readings-live.csv','report-live.txt','selftest-failure.txt')) {
+            if (Test-Path $n) { $files += (Resolve-Path $n).Path }
+          }
+          $files += (Get-ChildItem screenshots\*.png | ForEach-Object { $_.FullName })
+          gh release create $tag --title "ICS NET SPEED 1.0.0" --notes "Windows internet speed monitor. Hourly tests, CSV log, report for TE, tray, Arabic/English, light/dark." @files
+          gh release view $tag --json assets --jq '.assets[].name'
